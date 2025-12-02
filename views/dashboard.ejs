@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  
+  <meta name="description" content="Dashboard utama untuk monitoring Daily Worker">
+  <meta http-equiv="cache-control" content="no-cache">
+
+  <script src="https://cdn.tailwindcss.com"></script> 
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <style>
+    /* 💡 Warna Hijau Tokopedia */
+    :root {
+      --tokopedia-green: #03ac0e;
+      --tokopedia-light-green: #e9f9eb;
+    }
+
+    /* Utility colors for statuses */
+    .status-active { color: var(--tokopedia-green); }
+    .status-freez { color: #f59e0b; }
+    .status-takeout { color: #dc2626; }
+    
+    .scroll-x { scrollbar-width: none; } 
+    .scroll-x::-webkit-scrollbar { display: none; }
+    
+    /* 💡 Skema Warna LIGHT MODE & Background Halaman Bersih */
+    body {
+        background-color: #f8f8f8;
+        color: #1f2937;
+    }
+
+    /* 💡 CSS untuk Tampilan Card Bersih ala Tokopedia */
+    .card-with-bg {
+        background-image: none !important; 
+        background-color: #ffffff !important; 
+        box-shadow: 0 1px 6px 0 rgba(49,53,59,0.12);
+        
+        position: relative; 
+        overflow: hidden; 
+        color: #1f2937 !important; 
+        transition: transform 0.2s;
+        min-height: 120px; 
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .card-with-bg::before { content: none; }
+
+    .card-with-bg.nav-link:hover {
+        box-shadow: 0 4px 10px 0 rgba(49,53,59,0.15); 
+        transform: translateY(-2px); 
+    }
+    
+    .card-with-bg > * { position: relative; z-index: 2; }
+
+    /* Aksen Warna */
+    .card-with-bg .text-gray-800 { color: #1f2937 !important; } 
+    .card-with-bg .text-gray-500 { color: #6b7280 !important; } 
+    .card-with-bg .text-indigo-700 { color: var(--tokopedia-green) !important; } 
+    .card-with-bg .text-indigo-600 { color: var(--tokopedia-green) !important; } 
+    .card-with-bg .text-green-600 { color: var(--tokopedia-green) !important; } 
+    .card-with-bg .text-red-600 { color: #dc2626 !important; } 
+    .card-with-bg .text-blue-600 { color: var(--tokopedia-green) !important; } 
+    h1 i.fa-chart-line { color: var(--tokopedia-green) !important; }
+
+    /* Status Colors */
+    .card-with-bg .status-active { color: var(--tokopedia-green) !important; }
+    .card-with-bg .status-freez { color: #f59e0b !important; } 
+    .card-with-bg .status-takeout { color: #dc2626 !important; } 
+    
+    /* Latar Belakang Card Status */
+    .card-with-bg.bg-green-50 { background-color: var(--tokopedia-light-green) !important; }
+    .card-with-bg.bg-yellow-50 { background-color: #fffbeb !important; }
+    .card-with-bg.bg-red-50 { background-color: #feebeb !important; }
+
+    /* Input & Button Styling */
+    .card-with-bg input[type="number"] {
+        background-color: #fff;
+        color: #1f2937;
+        border-color: #d1d5db;
+    }
+    .card-with-bg button[type="submit"] {
+        background-color: var(--tokopedia-green) !important; 
+        color: #fff;
+        transition: background-color 0.2s;
+    }
+    .card-with-bg button[type="submit"]:hover {
+        background-color: #03800b !important;
+    }
+
+    /* Tabel Styling */
+    .card-with-bg table tr.bg-indigo-50 {
+        background-color: var(--tokopedia-light-green) !important; 
+    }
+    .card-with-bg table .text-indigo-700 { 
+        color: var(--tokopedia-green) !important;
+    }
+
+    /* Loading Styling */
+    #preloader { background: rgba(255, 255, 255, 0.98); }
+    .spinner { border-top: 6px solid var(--tokopedia-green); }
+    #card-loading-overlay { background: rgba(255, 255, 255, 0.7); }
+    
+    /* 💡 CSS Tambahan untuk Mobile */
+    /* Garis pemisah vertikal di Card Set MP dihapus di Mobile */
+    @media (max-width: 767px) {
+        .card-set-mp .border-l {
+            border-left: none !important;
+            padding-left: 0 !important;
+        }
+        .card-set-mp > div:not(:first-child) {
+            margin-top: 1rem; /* Tambahkan jarak antar bagian */
+            padding-top: 1rem;
+            border-top: 1px solid #e5e7eb; /* Garis pemisah horizontal */
+        }
+    }
+
+  </style>
+</head>
+
+<body class="p-4 font-sans antialiased">
+
+  <div id="preloader">
+      <div class="spinner"></div>
+  </div>
+
+  <div id="card-loading-overlay">
+      <div class="spinner"></div>
+  </div>
+
+  <h1 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+    <i class="fas fa-chart-line text-blue-600 mr-3"></i> <%= title %>
+  </h1>
+  
+  <% 
+      const isTargetAchieved = parseFloat(fulfillmentRate) >= 100;
+      const targetBorderClass = isTargetAchieved ? 'border-green-400' : 'border-gray-200'; 
+      const targetColorClass = isTargetAchieved ? 'text-green-600' : 'text-red-600';
+  %>
+  <div class="mb-6 bg-white p-5 rounded-xl border-2 <%= targetBorderClass %> card-with-bg min-w-full card-set-mp">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-xl font-semibold text-indigo-700 flex items-center">
+        <i class="fas fa-bullseye text-indigo-600 text-xl mr-2"></i> Target Man Power & Pemenuhan
+      </h3>
+      <p class="text-sm font-medium text-gray-500">Target: <%= targetMp %> Worker</p>
+    </div>
+    
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        
+        <form action="/dashboard/settings/target-mp" method="POST" class="col-span-1">
+            <label for="target_mp_input" class="block text-xs font-medium text-gray-500 mb-1">SET TARGET HARIAN (MP)</label>
+            <div class="flex shadow-sm rounded-lg">
+                <input type="number" id="target_mp_input" name="target_mp" value="<%= targetMp %>" required min="0" 
+                       class="w-full text-base font-bold text-gray-700 p-2 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-1 focus:ring-green-600" placeholder="Jumlah MP">
+                <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-r-lg hover:bg-indigo-700 active:scale-95 transition-all">
+                    Set
+                </button>
+            </div>
+        </form>
+
+        <div class="col-span-1 md:border-l md:pl-4 border-gray-200">
+            <p class="text-xs font-medium text-gray-500 mb-1">TINGKAT PEMENUHAN MP HARI INI</p>
+            <p class="text-3xl font-extrabold text-indigo-600">
+                <%= fulfillmentRate %> <span class="text-xl">%</span>
+            </p> 
+            <p class="text-gray-500 text-xs mt-1">Acuan: Absen (<%= absenHariIni %>) / Target MP (<%= targetMp %>)</p>
+        </div>
+
+        <div class="col-span-1 md:border-l md:pl-4 border-gray-200">
+            <p class="text-xs font-medium text-gray-500 mb-1">CAKUPAN WORKER AKTIF</p>
+             <p class="text-3xl font-extrabold">
+                <span class="<%= targetColorClass %>"><%= coveragePercentage %></span> <span class="text-xl">%</span>
+            </p>
+            <p class="text-gray-500 text-xs mt-1">Worker Aktif (<%= totalActive %>) dari Total</p>
+        </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+
+    <a href="/dashboard/absen" class="nav-link bg-white p-5 rounded-xl card-with-bg">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-semibold text-gray-800">Absen Hari Ini</h3> <i class="fas fa-clipboard-check text-green-600 text-xl"></i> </div>
+      <p class="text-4xl sm:text-5xl font-extrabold text-green-600 mb-1"><%= absenHariIni %></p>
+      <p class="text-gray-500 text-xs sm:text-sm">Dari <%= totalActive %> Worker Aktif</p> 
+    </a>
+    
+    <a href="/dashboard/data-worker" class="nav-link bg-white p-5 rounded-xl card-with-bg">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-semibold text-gray-800">Worker Aktif</h3>
+        <i class="fas fa-user-check status-active text-xl"></i>
+      </div>
+      <p class="text-4xl sm:text-5xl font-extrabold status-active mb-1"><%= totalActive %></p>
+      <p class="text-gray-500 text-xs sm:text-sm">Dari <%= totalDailyWorker %> Worker Total</p>
+    </a>
+    
+    <a href="/dashboard/data-worker" class="nav-link bg-white p-5 rounded-xl card-with-bg">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-semibold text-gray-800">Total Worker</h3>
+        <i class="fas fa-users text-gray-500 text-xl"></i>
+      </div>
+      <p class="text-4xl sm:text-5xl font-extrabold text-gray-800 mb-1"><%= totalDailyWorker %></p>
+      <p class="text-gray-500 text-xs sm:text-sm">Aktif + Freez + Takeout</p>
+    </a>
+
+    <a href="/dashboard/hari-kerja" class="nav-link bg-white p-5 rounded-xl card-with-bg">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-semibold text-gray-800">Hari Kerja</h3>
+        <i class="fas fa-calendar-alt text-blue-600 text-xl"></i>
+      </div>
+      <p class="text-4xl sm:text-5xl font-extrabold text-blue-600 mb-1"><%= totalHariKerja %> Hari</p>
+      <p class="text-gray-500 text-xs sm:text-sm"><%= new Date().toLocaleDateString("id-ID", { month: 'long', year: 'numeric' }) %></p>
+    </a>
+
+  </div>
+
+  <div class="mt-4 bg-white p-5 rounded-xl card-with-bg">
+    <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+      <i class="fas fa-users-cog text-gray-600 mr-2"></i> Status Worker
+    </h3>
+
+    <div class="grid grid-cols-3 gap-3 sm:gap-4">
+        
+        <a href="/dashboard/data-worker" class="nav-link p-3 sm:p-4 rounded-xl bg-green-50 card-with-bg">
+            <div>
+                <p class="text-2xl sm:text-3xl font-extrabold status-active"><%= statusCounts.Aktif || 0 %></p>
+                <p class="text-xs sm:text-sm font-medium text-gray-600">Aktif</p>
+            </div>
+            <i class="fas fa-check-circle status-active text-xl sm:text-3xl mt-2 self-end"></i>
+        </a>
+
+        <a href="/dashboard/data-worker" class="nav-link p-3 sm:p-4 rounded-xl bg-yellow-50 card-with-bg">
+            <div>
+                <p class="text-2xl sm:text-3xl font-extrabold status-freez"><%= statusCounts.Freez || 0 %></p>
+                <p class="text-xs sm:text-sm font-medium text-gray-600">Freez</p>
+            </div>
+            <i class="fas fa-pause-circle status-freez text-xl sm:text-3xl mt-2 self-end"></i>
+        </a>
+
+        <a href="/dashboard/data-worker" class="nav-link p-3 sm:p-4 rounded-xl bg-red-50 card-with-bg">
+            <div>
+                <p class="text-2xl sm:text-3xl font-extrabold status-takeout"><%= statusCounts.Takeout || 0 %></p>
+                <p class="text-xs sm:text-sm font-medium text-gray-600">Takeout</p>
+            </div>
+            <i class="fas fa-times-circle status-takeout text-xl sm:text-3xl mt-2 self-end"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <div class="mt-8 bg-white p-5 rounded-xl card-with-bg">
+    <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+      <i class="fas fa-info-circle text-purple-600 mr-2"></i> Detail Metrik
+    </h3>
+
+    <div class="overflow-x-auto"> 
+      <table class="w-full text-left border-collapse min-w-max"> <thead>
+          <tr class="bg-gray-100 border-b">
+            <th class="py-3 px-4 text-gray-600 font-bold uppercase text-xs sm:text-sm">Deskripsi</th>
+            <th class="py-3 px-4 text-gray-600 font-bold uppercase text-xs sm:text-sm">Nilai</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="border-b">
+            <td class="py-3 px-4 font-medium text-gray-700 text-sm">Total Worker (Aktif + Freez + Takeout)</td>
+            <td class="py-3 px-4 text-gray-900 text-sm"><%= totalDailyWorker %></td>
+          </tr>
+          <tr class="border-b">
+            <td class="py-3 px-4 font-medium text-gray-700 text-sm">Worker Aktif (Total Pool Kehadiran)</td>
+            <td class="py-3 px-4 text-gray-900 text-sm"><%= totalActive %></td>
+          </tr>
+          <tr class="border-b">
+            <td class="py-3 px-4 font-medium text-gray-700 text-sm">Absen Hari Ini</td>
+            <td class="py-3 px-4 text-gray-900 text-sm"><%= absenHariIni %></td>
+          </tr>
+          <tr class="border-b bg-indigo-50"> 
+            <td class="py-3 px-4 font-bold text-indigo-700 text-sm">Target Man Power (Input Tokopedia)</td>
+            <td class="py-3 px-4 font-bold text-indigo-700 text-sm"><%= targetMp %> Worker</td> 
+          </tr>
+          <tr class="border-b bg-indigo-50">
+            <td class="py-3 px-4 font-bold text-indigo-700 text-sm">Tingkat Pemenuhan Target MP (Absen/Target)</td>
+            <td class="py-3 px-4 font-bold text-indigo-700 text-sm"><%= fulfillmentRate %> %</td> 
+          </tr>
+          <tr class="border-b">
+            <td class="py-3 px-4 font-medium text-gray-700 text-sm">Persentase Worker Aktif yang Dibutuhkan</td>
+            <td class="py-3 px-4 text-gray-900 text-sm"><%= coveragePercentage %> %</td> 
+          </tr>
+          <tr class="border-b">
+            <td class="py-3 px-4 font-medium text-gray-700 text-sm">Total Hari Kerja Tercatat</td>
+            <td class="py-3 px-4 text-gray-900 text-sm"><%= totalHariKerja %> Hari</td> 
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // 1. Logika Preloader Awal Halaman
+    const preloader = document.getElementById('preloader');
+    if (preloader) {
+      window.addEventListener('load', function() {
+          setTimeout(() => {
+              preloader.style.opacity = '0';
+              setTimeout(() => {
+                  preloader.style.display = 'none';
+                  document.body.style.overflow = 'auto'; 
+              }, 500); 
+          }, 300);
+      });
+    }
+
+    // 2. Logika Loading Saat Klik Card (Navigasi)
+    document.addEventListener('DOMContentLoaded', function() {
+        const navLinks = document.querySelectorAll('.nav-link');
+        const cardLoadingOverlay = document.getElementById('card-loading-overlay');
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                // Jangan lakukan navigasi default (href) dulu
+                e.preventDefault(); 
+                const targetUrl = this.getAttribute('href');
+
+                // Tampilkan overlay loading
+                if (cardLoadingOverlay) {
+                    cardLoadingOverlay.style.display = 'flex';
+                    setTimeout(() => {
+                         cardLoadingOverlay.style.opacity = '1';
+                    }, 10);
+                }
+
+                // Setelah jeda sebentar (misal 300ms) untuk menunjukkan loading, baru navigasi
+                setTimeout(() => {
+                    window.location.href = targetUrl;
+                }, 300); 
+            });
+        });
+        
+        // 3. Logika SweetAlert2
+        const successMessage = '<%= notification_success %>';
+        const errorMessage = '<%= notification_error %>';
+
+        if (successMessage && successMessage.trim() !== '') {
+          Swal.fire({
+            icon: 'success',
+            title: 'Berhasil!',
+            text: successMessage,
+            timer: 3000, 
+            timerProgressBar: true,
+            toast: true, 
+            position: 'top-end', 
+            showConfirmButton: false
+          });
+        }
+
+        if (errorMessage && errorMessage.trim() !== '') {
+          Swal.fire({
+            icon: 'error',
+            title: 'Gagal!',
+            text: errorMessage,
+            showConfirmButton: true,
+            confirmButtonColor: '#03ac0e' 
+          });
+        }
+    });
+  </script>
+
+</body>
+</html>

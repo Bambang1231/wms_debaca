@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  
+  <meta name="description" content="Dashboard utama untuk monitoring Daily Worker">
+  <meta http-equiv="cache-control" content="no-cache">
+
+  <script src="https://cdn.tailwindcss.com"></script> 
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+  <style>
+    /* ... (CSS kustom yang sama) ... */
+    .scroll-x {
+      display: flex;
+      overflow-x: auto;
+      gap: 1rem;
+      padding-bottom: 10px;
+    }
+    .scroll-x {
+      scrollbar-width: none; 
+    }
+    .scroll-x::-webkit-scrollbar {
+      display: none;
+    }
+    .status-active { color: #16a34a; } 
+    .status-freez { color: #f59e0b; } 
+    .status-takeout { color: #dc2626; } 
+
+    .alert-success { background-color: #d1fae5; color: #065f46; border: 1px solid #34d399; }
+    .alert-error { background-color: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
+    
+    .worker-table-container {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+    
+    /* Hover untuk ikon edit/delete */
+    .action-icon:hover {
+        transform: scale(1.1);
+        transition: transform 0.2s;
+    }
+  </style>
+</head>
+
+<body class="bg-gray-100 p-4 font-sans antialiased">
+
+  <h1 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+    <a href="/dashboard" class="text-blue-600 hover:text-blue-800 mr-3"><i class="fas fa-arrow-circle-left"></i></a>
+    <i class="fas fa-database text-teal-600 mr-3"></i> <%= title %>
+  </h1>
+
+  <% if (notification_success) { %>
+    <div class="alert-success p-4 rounded-lg mb-4 shadow-sm font-medium flex items-center">
+      <i class="fas fa-check-circle mr-2"></i> <%= notification_success %>
+    </div>
+  <% } %>
+
+  <% if (notification_error) { %>
+    <div class="alert-error p-4 rounded-lg mb-4 shadow-sm font-medium flex items-center">
+      <i class="fas fa-times-circle mr-2"></i> <%= notification_error %>
+    </div>
+  <% } %>
+
+  <div class="scroll-x pb-4 mb-4">
+
+    <a href="/dashboard/absen" class="min-w-[250px] bg-white p-5 rounded-xl shadow-md hover:shadow-lg active:scale-95 transition-all duration-200 block text-gray-800">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-lg font-semibold">Absen Hari Ini</h3>
+        <i class="fas fa-clipboard-check text-green-600 text-2xl"></i>
+      </div>
+      <p class="text-5xl font-extrabold text-green-600 mb-1"><%= absenHariIni %></p> 
+      <p class="text-gray-500 text-sm">Target MP: **<%= targetMp %>** | Fulfilment: **<%= fulfillmentRate %>%**</p> 
+    </a>
+
+    <a href="#worker-list" class="min-w-[250px] bg-white p-5 rounded-xl shadow-md hover:shadow-lg active:scale-95 transition-all duration-200 block text-gray-800">
+        <div class="flex items-center justify-between mb-2">
+            <h3 class="text-lg font-semibold">Worker Aktif</h3>
+            <i class="fas fa-check-circle status-active text-2xl"></i>
+        </div>
+        <p class="text-5xl font-extrabold status-active mb-1"><%= totalActive %></p>
+        <p class="text-gray-500 text-sm">Freez: <%= statusCounts.Freez %> | Takeout: <%= statusCounts.Takeout %></p>
+    </a>
+    
+    <a class="min-w-[250px] bg-white p-5 rounded-xl shadow-md hover:shadow-lg active:scale-95 transition-all duration-200 block text-gray-800">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-lg font-semibold">Total Worker</h3>
+        <i class="fas fa-users text-blue-600 text-2xl"></i>
+      </div>
+      <p class="text-5xl font-extrabold text-blue-600 mb-1"><%= totalDailyWorker %></p>
+      <p class="text-gray-500 text-sm">Tercatat di Database</p>
+    </a>
+  </div>
+  
+  <div class="mt-8 bg-white p-5 rounded-xl shadow-md">
+    <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+      <i class="fas fa-file-upload text-yellow-600 mr-2"></i> Upload & Kelola Data
+    </h3>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <h4 class="font-bold mb-3 flex items-center"><i class="fas fa-table mr-2"></i> Import Excel/CSV</h4>
+            <form action="/dashboard/data-worker/upload-excel" method="POST" enctype="multipart/form-data">
+                <input type="file" name="excel_file" accept=".xlsx, .xls, .csv" required 
+                       class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 mb-3">
+                <p class="text-xs text-gray-500 mb-3">Kolom wajib: `ID WFM` dan `NAMA`.</p>
+                <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg transition-colors active:scale-95">
+                    <i class="fas fa-upload mr-1"></i> Upload & Import
+                </button>
+            </form>
+        </div>
+        
+        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <h4 class="font-bold mb-3 flex items-center"><i class="fas fa-file-pdf mr-2"></i> Upload Bukti Cuti/Sakit</h4>
+            <form action="/dashboard/data-worker/upload-pdf" method="POST" enctype="multipart/form-data">
+                
+                <input type="text" name="worker_id_pdf" required placeholder="ID WFM"
+                       class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 mb-2">
+
+                <select name="reason"
+                        class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 mb-2">
+                    <option value="Cuti">Cuti</option>
+                    <option value="Sakit">Sakit</option>
+                    <option value="Izin">Izin</option>
+                </select>
+
+                <input type="file" name="pdf_file" accept=".pdf" required
+                       class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 mb-3">
+                
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition-colors active:scale-95">
+                    <i class="fas fa-paperclip mr-1"></i> Simpan Bukti
+                </button>
+            </form>
+        </div>
+
+         <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <h4 class="font-bold mb-3 flex items-center"><i class="fas fa-user-plus text-green-600 mr-2"></i> Tambah Worker Manual</h4>
+            <form id="formAddWorker">
+                <input type="text" id="worker_id_add" name="worker_id" required placeholder="ID WFM (Wajib)"
+                       class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm focus:ring-green-500 focus:border-green-500 mb-2">
+                <input type="text" id="worker_name_add" name="worker_name" required placeholder="Nama Lengkap (Wajib)"
+                       class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm focus:ring-green-500 focus:border-green-500 mb-2">
+                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition-colors active:scale-95">
+                    <i class="fas fa-user-plus mr-1"></i> Tambah Worker
+                </button>
+            </form>
+        </div>
+    </div>
+  </div>
+
+  <div class="mt-8 bg-white p-5 rounded-xl shadow-md">
+      <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+        <i class="fas fa-folder-open text-orange-600 mr-2"></i> Daftar File Bukti (<%= pdf_files.length %> File)
+      </h3>
+
+      <div class="overflow-x-auto">
+          <table class="min-w-full text-sm text-left text-gray-500 border-collapse">
+              <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                  <tr>
+                      <th scope="col" class="py-3 px-4">Worker ID</th>
+                      <th scope="col" class="py-3 px-4">Worker Name</th>
+                      <th scope="col" class="py-3 px-4">Keterangan</th>
+                      <th scope="col" class="py-3 px-4">Nama File</th>
+                      <th scope="col" class="py-3 px-4">Tanggal Upload</th>
+                      <th scope="col" class="py-3 px-4 text-center">Aksi</th>
+                  </tr>
+              </thead>
+              <tbody>
+                  <% pdf_files.forEach(file => { %>
+                      <tr class="bg-white border-b hover:bg-gray-50">
+                          <td class="py-3 px-4 font-medium text-gray-900"><%= file.workerId %></td>
+                          <td class="py-3 px-4"><%= file.workerName %></td>
+                          <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs font-semibold 
+                              <% if (file.reason === 'Sakit') { %> bg-red-100 text-red-800 <% } else if (file.reason === 'Cuti') { %> bg-yellow-100 text-yellow-800 <% } else { %> bg-gray-200 text-gray-700 <% } %>
+                          "><%= file.reason %></span></td>
+                          <td class="py-3 px-4 truncate max-w-xs"><%= file.originalName %></td>
+                          <td class="py-3 px-4"><%= file.uploadDate %></td>
+                          <td class="py-3 px-4 text-center whitespace-nowrap">
+                              <a href="/uploads/pdf/<%= file.filename %>" target="_blank" class="text-blue-600 hover:text-blue-800 mx-1 action-icon" title="Lihat File"><i class="fas fa-eye"></i></a>
+                              <form action="/dashboard/data-worker/delete-pdf/<%= file.id %>" method="POST" onsubmit="return confirm('Yakin ingin menghapus bukti ini?')" class="inline-block">
+                                  <button type="submit" class="text-red-600 hover:text-red-800 mx-1 action-icon" title="Hapus File"><i class="fas fa-trash-alt"></i></button>
+                              </form>
+                          </td>
+                      </tr>
+                  <% }) %>
+              </tbody>
+          </table>
+      </div>
+  </div>
+
+
+  <div class="mt-8 bg-white p-5 rounded-xl shadow-md" id="worker-list">
+    <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+      <i class="fas fa-list-ul text-blue-600 mr-2"></i> Daftar Worker (<%= workers.length %> Total)
+    </h3>
+    
+    <div class="worker-table-container">
+        <table class="min-w-full text-sm text-left text-gray-500 border-collapse">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 sticky top-0">
+                <tr>
+                    <th scope="col" class="py-3 px-4">ID WFM</th>
+                    <th scope="col" class="py-3 px-4">Nama Lengkap</th>
+                    <th scope="col" class="py-3 px-4">No. HP</th>
+                    <th scope="col" class="py-3 px-4">Status</th>
+                    <th scope="col" class="py-3 px-4 text-center">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% workers.forEach(worker => { %>
+                    <tr class="bg-white border-b hover:bg-gray-50" id="worker-row-<%= worker.id_wfm %>">
+                        <td class="py-3 px-4 font-medium text-gray-900"><%= worker.id_wfm %></td>
+                        <td class="py-3 px-4"><%= worker.name %></td>
+                        <td class="py-3 px-4"><%= worker.phone_number || '-' %></td>
+                        <td class="py-3 px-4 font-bold 
+                            <% if ((worker.status || 'Aktif') === 'Aktif') { %> status-active <% } %>
+                            <% if (worker.status === 'Freez') { %> status-freez <% } %>
+                            <% if (worker.status === 'Takeout') { %> status-takeout <% } %>
+                        " id="status-<%= worker.id_wfm %>">
+                            <%= worker.status || 'Aktif' %>
+                        </td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <button onclick="openEditModal('<%= worker.id_wfm %>', '<%= worker.name %>', '<%= worker.phone_number || '' %>', '<%= worker.status || 'Aktif' %>')"
+                                class="text-blue-600 hover:text-blue-800 mx-1 action-icon" title="Edit Detail"><i class="fas fa-edit"></i></button>
+                            <button onclick="deleteWorker('<%= worker.id_wfm %>', '<%= worker.name %>')"
+                                class="text-red-600 hover:text-red-800 mx-1 action-icon" title="Hapus Worker"><i class="fas fa-trash-alt"></i></button>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+  </div>
+  
+  <div id="editModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center z-50">
+      <div class="bg-white p-6 rounded-xl shadow-2xl w-full max-w-lg mx-4">
+          <h4 class="text-xl font-bold mb-4 text-gray-800 flex items-center"><i class="fas fa-user-edit mr-2 text-blue-600"></i> Edit Worker Detail</h4>
+          <form id="formEditWorker">
+              <input type="hidden" id="edit_id" name="worker_id">
+              
+              <div class="mb-4">
+                  <label class="block text-sm font-medium text-gray-700">ID WFM:</label>
+                  <input type="text" id="display_id" class="mt-1 block w-full bg-gray-100 border-gray-300 rounded-md p-2" readonly>
+              </div>
+              
+              <div class="mb-4">
+                  <label for="edit_name" class="block text-sm font-medium text-gray-700">Nama Lengkap</label>
+                  <input type="text" id="edit_name" name="name" required 
+                         class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500">
+              </div>
+              
+              <div class="mb-4">
+                  <label for="edit_phone" class="block text-sm font-medium text-gray-700">Nomor HP</label>
+                  <input type="text" id="edit_phone" name="phone_number" 
+                         class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500">
+              </div>
+              
+              <div class="mb-6">
+                  <label for="edit_status" class="block text-sm font-medium text-gray-700">Status Worker</label>
+                  <select id="edit_status" name="status"
+                          class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500">
+                      <option value="Aktif">Aktif</option>
+                      <option value="Freez">Freez</option>
+                      <option value="Takeout">Takeout</option>
+                  </select>
+              </div>
+
+              <div class="flex justify-end space-x-3">
+                  <button type="button" onclick="closeEditModal()" class="px-4 py-2 bg-gray-200 text-gray-700 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Batal</button>
+                  <button type="submit" class="px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors" id="btnSaveEdit">Simpan Perubahan</button>
+              </div>
+          </form>
+      </div>
+  </div>
+
+  <script>
+    const editModal = document.getElementById('editModal');
+    const editIdField = document.getElementById('edit_id');
+    const displayIdField = document.getElementById('display_id');
+    const editNameField = document.getElementById('edit_name');
+    const editPhoneField = document.getElementById('edit_phone');
+    const editStatusField = document.getElementById('edit_status');
+    const formAddWorker = document.getElementById('formAddWorker');
+    const formEditWorker = document.getElementById('formEditWorker');
+    const alertContainer = document.querySelector('.alert-success') ? document.querySelector('.alert-success').parentElement : document.querySelector('h1').nextElementSibling;
+
+    // ===========================================
+    // UTILITY: NOTIFIKASI
+    // ===========================================
+    function showNotification(message, type = 'success') {
+        const typeClass = type === 'success' ? 'alert-success' : 'alert-error';
+        const icon = type === 'success' ? 'fas fa-check-circle' : 'fas fa-times-circle';
+        
+        const alertHTML = `
+            <div class="${typeClass} p-4 rounded-lg mb-4 shadow-sm font-medium flex items-center">
+                <i class="${icon} mr-2"></i> ${message}
+            </div>
+        `;
+        
+        // Hapus notifikasi lama jika ada
+        if (alertContainer.lastElementChild && alertContainer.lastElementChild.classList.contains('alert-success') || alertContainer.lastElementChild.classList.contains('alert-error')) {
+             alertContainer.removeChild(alertContainer.lastElementChild);
+        }
+        
+        alertContainer.insertAdjacentHTML('afterbegin', alertHTML);
+        
+        // Hapus notifikasi setelah 5 detik
+        setTimeout(() => {
+            const currentAlert = alertContainer.querySelector(`.${typeClass}`);
+            if (currentAlert) currentAlert.remove();
+        }, 5000);
+    }
+    
+    // ===========================================
+    // MODAL HANDLER
+    // ===========================================
+    function openEditModal(id, name, phone, status) {
+        editIdField.value = id;
+        displayIdField.value = id;
+        editNameField.value = name;
+        editPhoneField.value = phone;
+        editStatusField.value = status;
+        editModal.classList.remove('hidden');
+        editModal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+        editModal.classList.add('hidden');
+        editModal.classList.remove('flex');
+    }
+    
+    // ===========================================
+    // AJAX: TAMBAH WORKER
+    // ===========================================
+    formAddWorker.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const workerId = document.getElementById('worker_id_add').value.trim();
+        const workerName = document.getElementById('worker_name_add').value.trim();
+
+        if (!workerId || !workerName) {
+            showNotification("ID WFM dan Nama Worker harus diisi.", 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch('/dashboard/data-worker/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `worker_id=${workerId}&worker_name=${workerName}&worker_status=Aktif`
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showNotification(result.message, 'success');
+                // Refresh halaman untuk menampilkan worker baru
+                window.location.reload(); 
+            } else {
+                showNotification(result.message, 'error');
+            }
+
+        } catch (error) {
+            console.error('Error saat tambah worker:', error);
+            showNotification('Terjadi kesalahan koneksi saat menambah worker.', 'error');
+        }
+    });
+
+    // ===========================================
+    // AJAX: UPDATE WORKER (EDIT MODAL)
+    // ===========================================
+    formEditWorker.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const workerId = editIdField.value;
+        const newName = editNameField.value;
+        const newPhone = editPhoneField.value;
+        const newStatus = editStatusField.value;
+        
+        try {
+            document.getElementById('btnSaveEdit').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Simpan...';
+            
+            const response = await fetch('/dashboard/data-worker/update-detail', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    worker_id: workerId, 
+                    name: newName, 
+                    phone_number: newPhone,
+                    status: newStatus
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showNotification(result.message, 'success');
+                closeEditModal();
+                // Update tampilan baris tanpa reload
+                updateWorkerRow(workerId, newName, newPhone, newStatus); 
+            } else {
+                showNotification(result.message, 'error');
+            }
+
+        } catch (error) {
+            console.error('Error saat update worker:', error);
+            showNotification('Terjadi kesalahan koneksi saat update worker.', 'error');
+        } finally {
+            document.getElementById('btnSaveEdit').innerHTML = 'Simpan Perubahan';
+        }
+    });
+
+    // ===========================================
+    // AJAX: HAPUS WORKER
+    // ===========================================
+    function deleteWorker(workerId, workerName) {
+        if (!confirm(`Yakin ingin menghapus Worker ${workerName} (ID: ${workerId})?\nPERINGATAN: Data absensi juga akan hilang.`)) {
+            return;
+        }
+
+        fetch(`/dashboard/data-worker/delete/${workerId}`, {
+            method: 'POST',
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                showNotification(result.message, 'success');
+                // Hapus baris dari tabel
+                const row = document.getElementById(`worker-row-${workerId}`);
+                if (row) row.remove();
+            } else {
+                showNotification(result.message, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error saat hapus worker:', error);
+            showNotification('Terjadi kesalahan koneksi saat menghapus worker.', 'error');
+        });
+    }
+
+    // ===========================================
+    // UTILITY: UPDATE BARIS TABLE SETELAH EDIT
+    // ===========================================
+    function updateWorkerRow(id, name, phone, status) {
+        const row = document.getElementById(`worker-row-${id}`);
+        if (row) {
+            // Kolom Nama (index 1)
+            row.children[1].textContent = name; 
+            // Kolom No. HP (index 2)
+            row.children[2].textContent = phone || '-'; 
+            // Kolom Status (index 3)
+            const statusCell = row.children[3];
+            statusCell.textContent = status;
+            
+            // Atur kelas warna
+            statusCell.classList.remove('status-active', 'status-freez', 'status-takeout');
+            if (status === 'Aktif') statusCell.classList.add('status-active');
+            else if (status === 'Freez') statusCell.classList.add('status-freez');
+            else if (status === 'Takeout') statusCell.classList.add('status-takeout');
+        }
+        // Update data summary di atas (perlu refresh total counts)
+        // window.location.reload(); // Lebih mudah jika logic summary kompleks
+    }
+
+  </script>
+
+</body>
+</html>

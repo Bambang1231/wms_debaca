@@ -1,0 +1,35 @@
+{
+  "dependencies": {
+    "axios": "^1.13.2",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "cros": "^1.1.0",
+    "dommatrix": "^0.1.1",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "google-spreadsheet": "^5.0.2",
+    "html5-qrcode": "^2.3.8",
+    "jsonwebtoken": "^9.0.2",
+    "lowdb": "^7.0.1",
+    "module": "^2.0.0",
+    "multer": "^2.0.2",
+    "pdf-parse": "^2.4.5",
+    "socket.io": "^4.8.1",
+    "sweetalert2": "^11.26.3",
+    "typed.js": "^2.1.0",
+    "xlsx": "^0.18.5"
+  },
+  "name": "ipi",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Inti | Akses Dashboard</title>
+    <!-- Memuat Tailwind CSS untuk utilitas styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat file styling dasar (public/style.css) untuk custom class seperti .card dan .button -->
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        /* Mengoverride styling global untuk tema gelap di halaman ini */
+        body {
+            /* Latar belakang gelap (Deep Blue / Night Sky) */
+            background-color: #0d1117; 
+            color: #c9d1d9; /* Warna teks terang */
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.5s;
+        }
+        .center-content {
+            /* Pastikan elemen body tetap di tengah */
+            min-height: 100vh;
+        }
+        .dark-card {
+            background-color: #161b22; /* Warna card lebih gelap dari background */
+            border: 1px solid #30363d; /* Border subtle */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-radius: 16px;
+        }
+        .text-neon {
+            /* Efek teks neon/terang */
+            color: #58a6ff;
+            text-shadow: 0 0 5px rgba(88, 166, 255, 0.5);
+        }
+        #typed-output {
+            color: #40c4ff; /* Aksen Aqua Blue */
+            font-weight: 700;
+            /* Border bawah untuk kursor yang keren */
+            border-bottom: 2px solid #58a6ff; 
+            padding-bottom: 5px;
+        }
+        .typed-cursor {
+            color: #58a6ff;
+            font-weight: 100;
+            opacity: 0.8;
+            animation: blink 0.7s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+    </style>
+</head>
+<body class="center-content">
+    <div class="dark-card p-8 w-full max-w-3xl mx-auto">
+        <h1 class="text-4xl sm:text-5xl font-extrabold text-neon mb-2 text-center">
+            Sistem Inti Aplikasi
+        </h1>
+        <p class="text-gray-400 mb-8 text-center">Inisialisasi server berhasil dan stabil.</p>
+        
+        <!-- Area Teks Animasi Typed.js -->
+        <div class="mb-10 p-6 bg-gray-900 rounded-xl border border-gray-700 shadow-xl">
+            <span id="typed-output" class="text-xl sm:text-2xl block min-h-16 text-center"></span>
+        </div>
+
+        <!-- Card Dashboard yang Diarahkan ke /dashboard -->
+        <div class="mt-8 border-t border-gray-700 pt-6 text-center">
+            <p class="text-gray-400 mb-6 font-light">Akses ke antarmuka utama aplikasi:</p>
+            <a href="/dashboard" class="
+                /* Tombol Aksen Hijau Neon */
+                bg-green-600 hover:bg-green-500 text-gray-900 font-bold 
+                py-3 px-8 rounded-full shadow-lg hover:shadow-green-500/50 
+                transition duration-300 transform hover:scale-105 inline-flex items-center space-x-2
+            ">
+                <span style="font-size: 1.2em;">&#128717;</span> <span>Akses Dashboard Sistem</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 1. Import library Typed.js (menggunakan CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 2. Inisialisasi Typed.js
+            new Typed('#typed-output', {
+                // Teks yang akan dianimasikan
+                strings: [
+                    // Teks 1: Salam dengan nama
+                    "Selamat datang, <strong class='text-green-500'>HERLAN DEKA SANANDA</strong>.", 
+                    // Teks 2: Pesan Anti-Pungli
+                    "Ingat, jangan pungli ya! <span class='text-red-400'>Integritas adalah kunci.</span>",
+                    // Teks 3: Pesan Lucu
+                    "Kalo ada cewe cantik, masukin ke kolom input. <span class='text-yellow-400'> (Tapi pastikan ada di database ya!)</span> 😉"
+                ],
+                // Kecepatan pengetikan (dalam ms)
+                typeSpeed: 45,
+                // Kecepatan penghapusan (dalam ms)
+                backSpeed: 25,
+                // Jeda sebelum mulai mengetik kembali (dalam ms)
+                backDelay: 1800,
+                // Loop: true untuk mengulang terus menerus
+                loop: true,
+                // Tampilkan kursor pengetikan
+                showCursor: true,
+                cursorChar: '|',
+            });
+        });
+    </script>
+</body>
+</html>
+

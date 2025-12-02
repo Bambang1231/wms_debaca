@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> | Daily Worker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #007bff; /* Biru Cerah */
+            --success-color: #28a745; /* Hijau Sukses */
+            --dark-color: #343a40;
+            --light-bg: #f8f9fa;
+        }
+
+        body {
+            background-color: var(--light-bg);
+        }
+
+        .header-section {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card-absensi {
+            border-radius: 15px;
+            border: none;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group-lg .form-control {
+            border-radius: 10px;
+            font-size: 1.25rem;
+            padding: 0.75rem 1rem;
+        }
+
+        .input-group-lg .btn {
+            border-radius: 10px;
+        }
+
+        .btn-scan {
+            background-color: #ffc107; /* Kuning */
+            color: var(--dark-color);
+            font-weight: bold;
+        }
+
+        .absensi-list-card .card-header {
+            background-color: var(--dark-color);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        
+        .table th, .table td {
+            vertical-align: middle;
+        }
+
+        .delete-btn:hover {
+            color: #dc3545;
+            transform: scale(1.1);
+            transition: 0.2s;
+        }
+
+        #reader {
+            width: 100%;
+            height: 300px;
+            margin-top: 15px;
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="header-section">
+        <div class="container">
+            <h1 class="display-5">Attendance System</h1>
+            <p class="lead">Absensi Kehadiran Daily Worker Hari Ini</p>
+            <span class="badge bg-light text-dark fw-bold"><i class="far fa-calendar-alt"></i> <%= new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) %></span>
+        </div>
+    </div>
+
+    <div class="container">
+        
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/dashboard" class="text-decoration-none text-primary">Dashboard</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Absensi</li>
+            </ol>
+        </nav>
+        
+        <div id="alertContainer" class="mt-4">
+            <% if (notification_success) { %>
+                <div class="alert alert-success alert-dismissible fade show" role="alert" id="initialAlert">
+                    <i class="fas fa-check-circle"></i> <%= notification_success %>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <% } %>
+            <% if (notification_error) { %>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert" id="initialAlert">
+                    <i class="fas fa-times-circle"></i> <%= notification_error %>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <% } %>
+        </div>
+
+        <div class="card card-absensi mb-5">
+            <div class="card-body p-4">
+                <h4 class="card-title text-primary mb-3"><i class="fas fa-user-check"></i> Catat Kehadiran</h4>
+                <form id="absenForm"> 
+                    
+                    <div class="input-group input-group-lg mb-3">
+                        <span class="input-group-text bg-light"><i class="fas fa-fingerprint"></i></span>
+                        <input 
+                            type="text" 
+                            class="form-control" 
+                            id="worker_id" 
+                            name="worker_id" 
+                            placeholder="Masukkan ID WFM (Cth: DW001)" 
+                            required
+                        >
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <button type="button" class="btn btn-scan w-100 py-2" id="scanButton">
+                                <i class="fas fa-qrcode"></i> Aktifkan Scan
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button type="submit" class="btn btn-success w-100 py-2" id="submitButton">
+                                <i class="fas fa-sign-in-alt"></i> Absen Sekarang
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="reader"></div> 
+                    
+                </form>
+            </div>
+        </div>
+        
+        <div class="card card-absensi absensi-list-card shadow-sm">
+            <div class="card-header" id="attendanceHeader">
+                <i class="fas fa-list-alt"></i> Daftar Kehadiran Hari Ini (Total: <%= attendance.length %>)
+            </div>
+            <div class="card-body p-0">
+                <div id="attendanceListContainer" class="table-responsive">
+                    <%- include('partials/attendance_table', { attendance: attendance }) %>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script src="/js/html5-qrcode.min.js"></script> 
+    
+    <script>
+        const workerIdInput = document.getElementById('worker_id');
+        const scanButton = document.getElementById('scanButton');
+        const readerDiv = document.getElementById('reader');
+        const absenForm = document.getElementById('absenForm');
+        const alertContainer = document.getElementById('alertContainer');
+        const attendanceContainer = document.getElementById('attendanceListContainer');
+        const attendanceHeader = document.getElementById('attendanceHeader');
+        
+        let html5QrCode = null;
+        let isScannerActive = false;
+        
+        const POLLING_INTERVAL = 15000; // 15 detik
+        
+        // ===========================================
+        // UTILITY: NOTIFIKASI
+        // ===========================================
+        function showNotification(message, type = 'success') {
+            const icon = type === 'success' ? 'fas fa-check-circle' : 'fas fa-times-circle';
+            const alertHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    <i class="${icon}"></i> ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
+            alertContainer.innerHTML = alertHTML;
+        }
+
+        // ===========================================
+        // UTILITY: RENDERING TABLE (Klien-Side Rendering)
+        // ===========================================
+        function renderAttendanceTable(attendanceData) {
+            let html = '';
+            
+            if (attendanceData.length > 0) {
+                html += `
+                <table class="table table-striped table-hover m-0">
+                    <thead>
+                        <tr>
+                            <th class="py-3">#</th>
+                            <th class="py-3">Waktu Absen</th>
+                            <th class="py-3">ID WFM</th>
+                            <th class="py-3">Nama Worker</th>
+                            <th class="py-3">Status</th>
+                            <th class="text-center py-3">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+
+                attendanceData.forEach((a, index) => {
+                    let statusBadge;
+                    if (a.status && a.status.toLowerCase() === 'aktif') {
+                        statusBadge = '<span class="badge bg-success">Aktif</span>';
+                    } else if (a.status && a.status.toLowerCase() === 'freez') {
+                        statusBadge = '<span class="badge bg-warning text-dark">Freez</span>';
+                    } else if (a.status && a.status.toLowerCase() === 'takeout') {
+                        statusBadge = '<span class="badge bg-danger">Takeout</span>';
+                    } else {
+                        statusBadge = '<span class="badge bg-secondary">N/A</span>';
+                    }
+
+                    html += `
+                        <tr id="row-${a.id_wfm}">
+                            <td>${index + 1}</td>
+                            <td>**${a.time}**</td>
+                            <td>${a.id_wfm}</td>
+                            <td>${a.name}</td>
+                            <td>${statusBadge}</td>
+                            <td class="text-center">
+                                <button 
+                                    class="btn btn-sm btn-outline-danger delete-btn" 
+                                    data-id="${a.id_wfm}"
+                                    title="Hapus Absensi ${a.name} Hari Ini"
+                                >
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </td>
+                        </tr>`;
+                });
+
+                html += `
+                    </tbody>
+                </table>`;
+            } else {
+                html = `
+                    <div class="alert alert-info text-center m-3">
+                        <i class="fas fa-info-circle"></i> Belum ada absensi yang tercatat untuk hari ini.
+                    </div>`;
+            }
+            
+            attendanceContainer.innerHTML = html;
+            attendanceHeader.innerHTML = `<i class="fas fa-list-alt"></i> Daftar Kehadiran Hari Ini (Total: ${attendanceData.length})`;
+            
+            addDeleteListeners();
+        }
+
+
+        // ===========================================
+        // FUNGSI: FETCH & UPDATE DATA (POLLING)
+        // ===========================================
+        async function fetchAttendance() {
+            try {
+                const response = await fetch('/dashboard/absen/list-json'); 
+                if (!response.ok) throw new Error("Gagal mengambil data absensi.");
+                const attendanceData = await response.json();
+                renderAttendanceTable(attendanceData);
+            } catch (error) {
+                console.error('Error Polling:', error);
+            }
+        }
+
+        // ===========================================
+        // FUNGSI: DELETE ABSENSI
+        // ===========================================
+        function addDeleteListeners() {
+            document.querySelectorAll('.delete-btn').forEach(button => {
+                button.removeEventListener('click', handleDelete); 
+                button.addEventListener('click', handleDelete);
+            });
+        }
+
+        async function handleDelete(e) {
+            const workerId = e.currentTarget.dataset.id;
+            const row = e.currentTarget.closest('tr');
+            const workerName = row ? row.querySelector('td:nth-child(4)').textContent : workerId;
+
+            if (!confirm(`Yakin ingin menghapus absensi Worker ${workerName} (ID: ${workerId})?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/dashboard/absen/${workerId}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showNotification(result.message, 'success');
+                    await fetchAttendance(); 
+                } else {
+                    showNotification(result.message, 'danger');
+                }
+
+            } catch (error) {
+                console.error('Error saat DELETE:', error);
+                showNotification("Gagal koneksi ke server saat menghapus data.", 'danger');
+            }
+        }
+
+        // ===========================================
+        // FUNGSI: SUBMIT ABSENSI (AJAX POST)
+        // ===========================================
+        async function handleAbsenSubmit(e) {
+            e.preventDefault();
+            stopScanning(); 
+
+            const workerId = workerIdInput.value.trim();
+            if (!workerId) {
+                showNotification("ID Worker tidak boleh kosong.", 'danger');
+                return;
+            }
+
+            try {
+                document.getElementById('submitButton').innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Memproses...';
+                
+                const response = await fetch('/dashboard/absen', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: `worker_id=${workerId}`
+                });
+
+                const result = await response.json(); 
+                
+                if (result.success) {
+                    workerIdInput.value = '';
+                    await fetchAttendance();
+                    showNotification(result.message, 'success');
+                } else {
+                     showNotification(result.message, 'danger');
+                }
+
+            } catch (error) {
+                console.error('Error saat POST Absen:', error);
+                showNotification("Gagal koneksi ke server saat mencatat absensi.", 'danger');
+            } finally {
+                document.getElementById('submitButton').innerHTML = '<i class="fas fa-sign-in-alt"></i> Absen Sekarang';
+            }
+        }
+        
+        // ===========================================
+        // FUNGSI: SCANNER (html5-qrcode)
+        // ===========================================
+        function stopScanning() {
+            if (html5QrCode && isScannerActive) {
+                if (html5QrCode.isScanning) { 
+                    html5QrCode.stop().catch(err => {
+                        console.warn("Gagal stop scanner:", err);
+                    });
+                }
+            }
+            readerDiv.style.display = 'none';
+            scanButton.innerHTML = '<i class="fas fa-qrcode"></i> Aktifkan Scan';
+            scanButton.classList.remove('btn-warning');
+            scanButton.classList.add('btn-scan');
+            isScannerActive = false;
+        }
+
+        scanButton.addEventListener('click', () => {
+            if (!isScannerActive) {
+                readerDiv.style.display = 'block';
+                scanButton.innerHTML = '<i class="fas fa-stop-circle"></i> Matikan Scan';
+                scanButton.classList.remove('btn-scan');
+                scanButton.classList.add('btn-warning');
+                isScannerActive = true;
+                
+                if (typeof Html5Qrcode !== 'undefined') {
+                    if (!html5QrCode) {
+                        html5QrCode = new Html5Qrcode("reader");
+                    }
+                    
+                    const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+                    const onScanSuccess = (decodedText, decodedResult) => {
+                        workerIdInput.value = decodedText.trim();
+                        stopScanning(); 
+                        // Absen otomatis setelah scan sukses
+                        handleAbsenSubmit({ preventDefault: () => {} }); 
+                    };
+
+                    const onScanFailure = (error) => {};
+
+                    html5QrCode.start(
+                        { facingMode: "environment" }, 
+                        config, 
+                        onScanSuccess, 
+                        onScanFailure
+                    ).catch((err) => {
+                        console.error("Gagal mengakses kamera:", err);
+                        showNotification("Gagal memulai kamera. Pastikan izin akses diberikan.", 'danger');
+                        stopScanning();
+                    });
+
+                } else {
+                    showNotification("Pustaka scanning tidak dimuat.", 'danger');
+                    stopScanning();
+                }
+
+            } else {
+                stopScanning();
+            }
+        });
+
+        // ===========================================
+        // INITIALIZATION
+        // ===========================================
+        
+        // Hapus notifikasi awal setelah beberapa detik
+        setTimeout(() => {
+            const initialAlert = document.getElementById('initialAlert');
+            if (initialAlert) {
+                new bootstrap.Alert(initialAlert).close();
+            }
+        }, 5000); 
+
+        addDeleteListeners(); 
+        absenForm.addEventListener('submit', handleAbsenSubmit);
+        setInterval(fetchAttendance, POLLING_INTERVAL);
+    </script>
+</body>
+</html>
